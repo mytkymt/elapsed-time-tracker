@@ -17,8 +17,12 @@ export interface BlockView {
   overflowing: boolean;
   /** ブロック表示をするか(24時間未満のみ) */
   visible: boolean;
-  /** しきい値の線を置く位置(このブロック数の直後)。30分の倍数でなければ null */
-  tickAfter: number | null;
+  /**
+   * 目安(しきい値)から作る「枠」のスロット数。
+   * 埋まる前から背景に空スロットとして表示され、残りが見える。
+   * 目安未設定なら null
+   */
+  frameSlots: number | null;
 }
 
 export function blockView(
@@ -35,13 +39,11 @@ export function blockView(
     partialFraction = 0;
     overflowing = true;
   }
-  const tickAfter =
-    thresholdMinutes !== null &&
-    thresholdMinutes % BLOCK_MINUTES === 0 &&
-    thresholdMinutes / BLOCK_MINUTES <= MAX_BLOCKS
-      ? thresholdMinutes / BLOCK_MINUTES
+  const frameSlots =
+    thresholdMinutes !== null
+      ? Math.min(Math.ceil(thresholdMinutes / BLOCK_MINUTES), MAX_BLOCKS)
       : null;
-  return { fullBlocks, partialFraction, overflowing, visible, tickAfter };
+  return { fullBlocks, partialFraction, overflowing, visible, frameSlots };
 }
 
 /** i番目(0始まり)のブロックがしきい値を越えた領域かどうか */

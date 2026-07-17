@@ -166,7 +166,12 @@ function ActivityFormFields({
             onChange={(e) => setThresholdEnabled(e.target.checked)}
             className="size-5 accent-indigo-600"
           />
-          <span className={labelClass}>経過時間の目安を設定する</span>
+          <span className={labelClass}>
+            経過時間の目安を設定する
+            <span className="block text-xs font-normal text-zinc-500 dark:text-zinc-400">
+              目安ぶんの枠が先に表示され、経過とともに埋まります
+            </span>
+          </span>
         </label>
         {thresholdEnabled && (
           <>

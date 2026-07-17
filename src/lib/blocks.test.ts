@@ -37,11 +37,15 @@ describe("blockView", () => {
     expect(blockView(23 * 60 * MIN).visible).toBe(true);
   });
 
-  it("しきい値が30分の倍数なら線の位置を返す", () => {
-    expect(blockView(60 * MIN, 240).tickAfter).toBe(8);
-    expect(blockView(60 * MIN, 90).tickAfter).toBe(3);
-    expect(blockView(60 * MIN, 100).tickAfter).toBeNull();
-    expect(blockView(60 * MIN, null).tickAfter).toBeNull();
+  it("目安から枠のスロット数を計算する(30分単位に切り上げ)", () => {
+    expect(blockView(0, 240).frameSlots).toBe(8);
+    expect(blockView(0, 90).frameSlots).toBe(3);
+    expect(blockView(0, 100).frameSlots).toBe(4);
+    expect(blockView(0, null).frameSlots).toBeNull();
+  });
+
+  it("枠は16時間ぶん(32スロット)を上限とする", () => {
+    expect(blockView(0, 24 * 60).frameSlots).toBe(32);
   });
 });
 
