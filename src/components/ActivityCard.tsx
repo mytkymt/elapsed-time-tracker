@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Activity, TimeRecord } from "@/lib/types";
-import { formatElapsed, formatLastRecorded } from "@/lib/format";
+import { formatElapsed, formatLastRecorded, formatMinutes } from "@/lib/format";
 import { useNow } from "@/hooks/useNow";
+import ElapsedBlocks from "./ElapsedBlocks";
 
 interface ActivityCardProps {
   activity: Activity;
@@ -141,6 +142,9 @@ export default function ActivityCard({
         <p className="text-4xl font-bold tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">
           {elapsedLabel}
         </p>
+        {elapsedMs !== null && (
+          <ElapsedBlocks elapsedMs={elapsedMs} thresholdMinutes={activity.thresholdMinutes} />
+        )}
         <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-zinc-500 dark:text-zinc-400">
           {lastDate ? (
             <time dateTime={lastRecord!.recordedAt}>
@@ -154,7 +158,7 @@ export default function ActivityCard({
               <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
                 <path d="M6 1 11.5 10.5H.5L6 1Zm-.6 3.5v3h1.2v-3H5.4Zm0 4v1.2h1.2V8.5H5.4Z" />
               </svg>
-              {formatElapsed(activity.thresholdMinutes! * 60_000)}を超過
+              {formatMinutes(activity.thresholdMinutes!)}を超過
             </span>
           )}
         </p>

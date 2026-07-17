@@ -10,6 +10,8 @@ export interface Activity {
   thresholdMinutes: number | null;
   /** しきい値超過時にブラウザ通知を出すか(補助機能) */
   notifyEnabled: boolean;
+  /** 「きょうの現在地」(1日の帯)の起点にするか。全体で1つだけ */
+  isDayAnchor: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -37,4 +39,5 @@ export interface ActivityInput {
   showSeconds?: boolean;
   thresholdMinutes?: number | null;
   notifyEnabled?: boolean;
+  isDayAnchor?: boolean;
 }

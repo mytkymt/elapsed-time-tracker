@@ -30,10 +30,15 @@ export function addActivity(
     showSeconds: input.showSeconds ?? false,
     thresholdMinutes: input.thresholdMinutes ?? null,
     notifyEnabled: input.notifyEnabled ?? false,
+    isDayAnchor: input.isDayAnchor ?? false,
     createdAt: iso,
     updatedAt: iso,
   };
-  return { ...state, activities: [...state.activities, activity] };
+  // 起点は全体で1つだけにする
+  const others = activity.isDayAnchor
+    ? state.activities.map((a) => (a.isDayAnchor ? { ...a, isDayAnchor: false } : a))
+    : state.activities;
+  return { ...state, activities: [...others, activity] };
 }
 
 export function updateActivity(
@@ -42,22 +47,36 @@ export function updateActivity(
   patch: Partial<ActivityInput>,
   now: Date,
 ): TrackerState {
+  const makingAnchor = patch.isDayAnchor === true;
   return {
     ...state,
-    activities: state.activities.map((a) =>
-      a.id === id
-        ? {
-            ...a,
-            ...patch,
-            name: (patch.name ?? a.name).trim(),
-            buttonLabel:
-              (patch.buttonLabel ?? a.buttonLabel).trim() ||
-              (patch.name ?? a.name).trim(),
-            updatedAt: now.toISOString(),
-          }
-        : a,
-    ),
+    activities: state.activities.map((a) => {
+      if (a.id === id) {
+        return {
+          ...a,
+          ...patch,
+          name: (patch.name ?? a.name).trim(),
+          buttonLabel:
+            (patch.buttonLabel ?? a.buttonLabel).trim() ||
+            (patch.name ?? a.name).trim(),
+          updatedAt: now.toISOString(),
+        };
+      }
+      // 起点は全体で1つだけにする
+      return makingAnchor && a.isDayAnchor ? { ...a, isDayAnchor: false } : a;
+    }),
   };
+}
+
+/**
+ * 「きょうの現在地」の起点となる活動。
+ * 明示指定がなければ、名前から起床系の項目を推測する(既存データ互換)
+ */
+export function dayAnchorActivity(state: TrackerState): Activity | undefined {
+  return (
+    state.activities.find((a) => a.isDayAnchor) ??
+    state.activities.find((a) => a.name.includes("起き"))
+  );
 }
 
 /** 活動を削除する。関連する履歴もすべて削除される */

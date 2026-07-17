@@ -51,6 +51,7 @@ function ActivityFormFields({
     editing?.thresholdMinutes ?? 240,
   );
   const [notifyEnabled, setNotifyEnabled] = useState(editing?.notifyEnabled ?? false);
+  const [isDayAnchor, setIsDayAnchor] = useState(editing?.isDayAnchor ?? false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,6 +63,7 @@ function ActivityFormFields({
       showSeconds,
       thresholdMinutes: thresholdEnabled ? thresholdMinutes : null,
       notifyEnabled: thresholdEnabled && notifyEnabled,
+      isDayAnchor,
     });
     onClose();
   };
@@ -139,6 +141,21 @@ function ActivityFormFields({
           className="size-5 accent-indigo-600"
         />
         <span className={labelClass}>秒単位で表示する</span>
+      </label>
+
+      <label className="flex items-start gap-3">
+        <input
+          type="checkbox"
+          checked={isDayAnchor}
+          onChange={(e) => setIsDayAnchor(e.target.checked)}
+          className="mt-0.5 size-5 accent-indigo-600"
+        />
+        <span className={labelClass}>
+          「きょうの現在地」の起点にする
+          <span className="block text-xs font-normal text-zinc-500 dark:text-zinc-400">
+            起床など、1日の始まりになる項目に設定します(1つだけ)
+          </span>
+        </span>
       </label>
 
       <div className="flex flex-col gap-2 rounded-xl border border-zinc-200 p-3 dark:border-zinc-700">

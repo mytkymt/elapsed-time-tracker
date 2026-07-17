@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addActivity,
   addRecord,
+  dayAnchorActivity,
   emptyState,
   lastRecordFor,
   moveActivity,
@@ -84,6 +85,52 @@ describe("activities", () => {
     // 先頭をさらに上へは動かせない
     const unchanged = moveActivity(moved, idB, "up");
     expect(sortedActivities(unchanged).map((a) => a.name)).toEqual(["B", "A", "C"]);
+  });
+});
+
+describe("day anchor", () => {
+  it("起点は全体で1つだけ(追加時に既存の起点を解除する)", () => {
+    let state = addActivity(
+      emptyState(),
+      { name: "起きてから", buttonLabel: "起きた", icon: "☀️", isDayAnchor: true },
+      NOW,
+    );
+    state = addActivity(
+      state,
+      { name: "夜勤明けから", buttonLabel: "帰った", icon: "🌙", isDayAnchor: true },
+      NOW,
+    );
+    const anchors = state.activities.filter((a) => a.isDayAnchor);
+    expect(anchors).toHaveLength(1);
+    expect(anchors[0].name).toBe("夜勤明けから");
+  });
+
+  it("編集で起点を移すと元の起点は解除される", () => {
+    let state = addActivity(
+      emptyState(),
+      { name: "起きてから", buttonLabel: "起きた", icon: "☀️", isDayAnchor: true },
+      NOW,
+    );
+    state = addActivity(state, { name: "仕事", buttonLabel: "開始", icon: "💻" }, NOW);
+    const workId = state.activities[1].id;
+    state = updateActivity(state, workId, { isDayAnchor: true }, NOW);
+    expect(dayAnchorActivity(state)?.name).toBe("仕事");
+    expect(state.activities.filter((a) => a.isDayAnchor)).toHaveLength(1);
+  });
+
+  it("明示的な起点がなければ名前に「起き」を含む項目を推測する", () => {
+    let state = addActivity(
+      emptyState(),
+      { name: "ご飯を食べてから", buttonLabel: "食べた", icon: "🍚" },
+      NOW,
+    );
+    expect(dayAnchorActivity(state)).toBeUndefined();
+    state = addActivity(
+      state,
+      { name: "起きてから", buttonLabel: "起きた", icon: "☀️" },
+      NOW,
+    );
+    expect(dayAnchorActivity(state)?.name).toBe("起きてから");
   });
 });
 

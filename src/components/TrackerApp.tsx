@@ -2,9 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Activity } from "@/lib/types";
-import { lastRecordFor, recordsFor, sortedActivities } from "@/lib/store";
+import {
+  dayAnchorActivity,
+  lastRecordFor,
+  recordsFor,
+  sortedActivities,
+} from "@/lib/store";
+import { formatElapsed } from "@/lib/format";
 import { useTracker } from "@/hooks/useTracker";
+import { useNow } from "@/hooks/useNow";
 import ActivityCard from "./ActivityCard";
+import DayBand from "./DayBand";
 import ActivityFormDialog from "./ActivityFormDialog";
 import HistoryDialog from "./HistoryDialog";
 import TemplatePicker from "./TemplatePicker";
@@ -15,6 +23,7 @@ const UNDO_DURATION_MS = 10_000;
 
 export default function TrackerApp() {
   const { state, actions } = useTracker();
+  const now = useNow(60_000);
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [historyId, setHistoryId] = useState<string | null>(null);
@@ -54,6 +63,29 @@ export default function TrackerApp() {
     );
     if (ok) actions.remove(activity.id);
   };
+
+  // タブタイトルに経過を常時表示する(PCで視界に入り続ける受動的な手がかり)
+  useEffect(() => {
+    if (!state) return;
+    const withRecord = sortedActivities(state)
+      .map((a) => ({ activity: a, last: lastRecordFor(state, a.id) }))
+      .filter((x) => x.last);
+    if (withRecord.length === 0) {
+      document.title = "経過時間トラッカー";
+      return;
+    }
+    const exceeded = withRecord.find(
+      (x) =>
+        x.activity.thresholdMinutes !== null &&
+        now.getTime() - new Date(x.last!.recordedAt).getTime() >=
+          x.activity.thresholdMinutes * 60_000,
+    );
+    const pick = exceeded ?? withRecord[0];
+    const elapsed = formatElapsed(
+      now.getTime() - new Date(pick.last!.recordedAt).getTime(),
+    );
+    document.title = `${pick.activity.icon} ${elapsed} | 経過時間トラッカー`;
+  }, [state, now]);
 
   // しきい値超過のブラウザ通知(タブを開いている間のみの補助機能)
   useEffect(() => {
@@ -113,6 +145,8 @@ export default function TrackerApp() {
   const editing = findActivity(editingId);
   const historyActivity = findActivity(historyId);
   const timePickerActivity = findActivity(timePickerId);
+  const anchor = dayAnchorActivity(state);
+  const anchorRecord = anchor ? lastRecordFor(state, anchor.id) : undefined;
 
   return (
     <>
@@ -139,6 +173,11 @@ export default function TrackerApp() {
       </header>
 
       <main className="mx-auto w-full max-w-md px-4 pb-28 pt-4">
+        {anchorRecord && (
+          <div className="mb-3">
+            <DayBand anchorAt={new Date(anchorRecord.recordedAt)} now={now} />
+          </div>
+        )}
         {activities.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-zinc-300 p-8 text-center dark:border-zinc-700">
             <p className="text-zinc-600 dark:text-zinc-400">

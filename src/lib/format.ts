@@ -28,6 +28,14 @@ export function formatElapsed(ms: number, showSeconds = false): string {
   return "1分未満";
 }
 
+/** 分数を「90分」「2時間」「2時間30分」のように簡潔に表す(設定値の表示用) */
+export function formatMinutes(minutes: number): string {
+  if (minutes < 60) return `${minutes}分`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m === 0 ? `${h}時間` : `${h}時間${m}分`;
+}
+
 /** 「2026年7月17日 12:32」形式 */
 export function formatFullDateTime(date: Date): string {
   return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${date.getHours()}:${pad2(date.getMinutes())}`;

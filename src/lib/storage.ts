@@ -14,7 +14,11 @@ export function loadState(storage: Storage = localStorage): TrackerState {
     return {
       version: 1,
       initialized: Boolean(parsed.initialized),
-      activities: parsed.activities,
+      // 後から追加したフィールドは既存データに存在しないため既定値を補う
+      activities: parsed.activities.map((a) => ({
+        ...a,
+        isDayAnchor: a.isDayAnchor ?? false,
+      })),
       records: Array.isArray(parsed.records) ? parsed.records : [],
     };
   } catch {
