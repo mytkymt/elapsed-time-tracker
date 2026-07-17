@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 経過時間トラッカー
 
-## Getting Started
+登録した活動について、**最後に記録した時刻から現在までの経過時間**を一覧表示するPWA。
 
-First, run the development server:
+- 起きてから何時間経ったか
+- 最後に食事してから何時間経ったか
+- 薬を飲んでから何時間経ったか
+
+ストップウォッチではなく「最終記録時刻」を管理し、経過時間は端末側で
+`現在時刻 − 最終記録時刻` として計算する。サーバーには記録時刻のみを保存する設計
+(現段階は localStorage のみ。同期は後述)。
+
+## 開発
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # 開発サーバー (http://localhost:3000)
+npm test           # Vitest 一括実行
+npm run test:watch # Vitest ウォッチ
+npm run lint       # ESLint
+npm run build      # プロダクションビルド
+npm run icons      # PWAアイコンPNGの再生成 (scripts/gen-icons.mjs)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 実装済み(プロトタイプ範囲)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- 活動の追加・編集・削除(削除時は履歴も削除、確認ダイアログあり)
+- 「今、◯◯」ボタンで現在時刻を記録(連打による重複記録ガードつき)
+- 「時刻を指定」:15分前 / 30分前 / 1時間前 / 今日の時刻 / 日付と時刻
+  (未来時刻は拒否)
+- 経過時間の自動更新表示:「48秒」「12分」「1時間05分」「2日3時間」
+  (秒表示は項目ごとにオプトイン。無効時は1分ごと更新)
+- 履歴一覧:記録時刻の修正・削除、前回からの間隔表示
+- 記録直後の Undo(約10秒)
+- 初回起動時のテンプレート選択(起床・仕事・食事・休憩・水・薬)
+- 経過時間の目安(しきい値)設定と超過バッジ表示、タブを開いている間のブラウザ通知
+- PWA(manifest + Service Worker。本番ビルドでのみSW登録)
+- ダークモード(OS設定に追従)、キーボード操作、スクリーンリーダー用ラベル
+- 別タブとの状態同期(storage イベント)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## まだやっていないこと(仕様書のMVP残り)
 
-## Learn More
+- 認証(Google / マジックリンク)と Supabase による複数端末同期
+  - `src/lib/store.ts` は純粋関数、永続化は `src/lib/storage.ts` に分離してあるため、
+    ここを Supabase 実装に差し替える
+- 通知のバックグラウンド配信(現状はタブを開いている間のみ)
+- セッション型活動(開始/終了の管理)
 
-To learn more about Next.js, take a look at the following resources:
+## 構成
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+src/
+  lib/        純粋ロジック(型・フォーマッタ・状態操作・永続化・バリデーション)
+  hooks/      useTracker(状態管理+localStorage)、useNow(時刻tick)
+  components/ TrackerApp(メイン画面)、ActivityCard、各ダイアログ、Undoトースト
+  app/        Next.js App Router(layout / page / globals.css / icon.svg)
+public/
+  manifest.webmanifest, sw.js, icons/
+scripts/
+  gen-icons.mjs  PWAアイコンPNG生成(依存パッケージなし)
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+データ構造は仕様書の `activities` / `records` に対応。記録時刻は ISO 8601 (UTC) で
+保存し、表示時に端末タイムゾーンへ変換する。最終記録時刻は records の最新データから
+導出する。
