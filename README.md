@@ -1,83 +1,83 @@
-# 経過時間トラッカー
+# Elapsed Time Tracker ⏱️
 
-登録した活動について、**最後に記録した時刻から現在までの経過時間**を一覧表示するPWA。
+See at a glance how long it's been **since** anything — waking up, starting work, your last meal, your last break, your meds.
 
-- 起きてから何時間経ったか
-- 最後に食事してから何時間経ったか
-- 薬を飲んでから何時間経ったか
+**▶ Live app: https://elapsed-time-tracker-eight.vercel.app/**
 
-ストップウォッチではなく「最終記録時刻」を管理し、経過時間は端末側で
-`現在時刻 − 最終記録時刻` として計算する。サーバーには記録時刻のみを保存する設計
-(現段階は localStorage のみ。同期は後述)。
+Not a stopwatch. The app stores only the *last time you did something* and shows the elapsed time since, computed on your device:
 
-## 開発
-
-```bash
-npm install
-npm run dev        # 開発サーバー (http://localhost:3000)
-npm test           # Vitest 一括実行
-npm run test:watch # Vitest ウォッチ
-npm run lint       # ESLint
-npm run build      # プロダクションビルド
-npm run icons      # PWAアイコンPNGの再生成 (scripts/gen-icons.mjs)
+```
+elapsed = now − last recorded time
 ```
 
-## 実装済み(プロトタイプ範囲)
+Works in Japanese and English (toggle in the header; auto-detected on first visit).
 
-- 活動の追加・編集・削除(削除時は履歴も削除、確認ダイアログあり)
-- 「今、◯◯」ボタンで現在時刻を記録(連打による重複記録ガードつき)
-- 「時刻を指定」:15分前 / 30分前 / 1時間前 / 今日の時刻 / 日付と時刻
-  (未来時刻は拒否)
-- 経過時間の自動更新表示:「48秒」「12分」「1時間05分」「2日3時間」
-  (秒表示は項目ごとにオプトイン。無効時は1分ごと更新)
-- 履歴一覧:記録時刻の修正・削除、前回からの間隔表示
-- 記録直後の Undo(約10秒)
-- 初回起動時のテンプレート選択(起床・仕事・食事・休憩・水・薬)
-- 経過時間の目安(しきい値)設定と超過バッジ表示、タブを開いている間のブラウザ通知
-- PWA(manifest + Service Worker。本番ビルドでのみSW登録)
-- ダークモード(OS設定に追従)、キーボード操作、スクリーンリーダー用ラベル
-- 別タブとの状態同期(storage イベント)
+## Why
 
-## まだやっていないこと(仕様書のMVP残り)
+Built around **ADHD time blindness**. Elapsed time shown as a number ("2h 18m") doesn't register as a felt quantity, so the app leans on visual, ambient representations instead of numbers and notifications:
 
-- 認証(Google / マジックリンク)と Supabase による複数端末同期
-  - `src/lib/store.ts` は純粋関数、永続化は `src/lib/storage.ts` に分離してあるため、
-    ここを Supabase 実装に差し替える
-- 通知のバックグラウンド配信(現状はタブを開いている間のみ)
-- セッション型活動(開始/終了の管理)
+- **Blocks** — every 30 minutes of elapsed time stacks up as a visible block. "I just started" turns out to be four blocks ago.
+- **Target frames** — set a target (e.g. 8h work day, 5h between meals) and the empty frame is drawn *in advance*; you watch it fill. Time past the target spills over in amber. No alarms, no guilt — you just see it.
+- **Today band** — anchors on your wake-up record and shows where you are in your day ("60% of your day has passed — heading into evening").
+- **Tab title** — the browser tab always shows the most relevant elapsed time, so it stays in view while you work.
+- **No notifications by default.** Everything is passive and glanceable.
 
-## Mac メニューバーアプリ(Elapsed)
+## Features
 
-`macos/` に、経過時間をメニューバーに常時表示するSwift製コンパニオンアプリがある
-(時間盲対応の「見に行かなくても見える」用。UIは英語)。
+- One-tap logging, with a scroll-wheel picker for logging past times (15/30/60 min ago, today at…, any date)
+- Per-item history with edit and delete, 10-second undo, double-tap guard
+- Custom items: name, button label, emoji icon, sort order, seconds display, target duration
+- PWA — add to your phone's home screen, works offline
+- Dark mode, keyboard operable, screen-reader labels
+- Data lives in your browser's localStorage. Nothing is sent to a server.
+
+## macOS menu bar companion
+
+`macos/` contains **Elapsed**, a tiny Swift menu bar app that keeps the elapsed time visible at all times — the whole point for time blindness is not having to go look.
+
+- Menu bar shows e.g. `💻 3h41m  🍚 2h10m` (over-target items first; updates every 30s)
+- Left-click opens the full web UI in a popover; right-click: Refresh / Open in Browser / Items in Menu Bar (1–3) / Quit
+
+Build it yourself (requires macOS 13+ and Xcode Command Line Tools — no full Xcode needed):
 
 ```bash
 cd macos
-./build.sh                             # build/Elapsed.app を生成(要: Xcode CLT)
-cp -r build/Elapsed.app /Applications/ # インストール
+./build.sh
+cp -r build/Elapsed.app /Applications/
 open /Applications/Elapsed.app
 ```
 
-- メニューバーに「💻 3h41m」のように表示(超過項目を優先、30秒ごと更新)
-- クリックでポップオーバーにWebアプリ本体を表示、そこから記録できる
-- 右クリックで Refresh / Open in Browser / Quit
-- データはアプリ内WKWebViewのlocalStorage(ブラウザとは別)。Macではこのアプリに
-  一本化して使う想定。ログイン項目に追加すれば自動起動する
+To package a zip for sharing: `./package-release.sh`. Note the app is ad-hoc signed; when opening a downloaded copy, macOS will warn — right-click → Open the first time. The app keeps its own data (a WKWebView localStorage), separate from your browser.
 
-## 構成
+## Development
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm test           # Vitest
+npm run lint
+npm run build
+npm run icons      # regenerate PWA icons (scripts/gen-icons.mjs, no deps)
+```
+
+Stack: Next.js 16, React 19, TypeScript, Tailwind CSS 4, Vitest + Testing Library. No backend.
+
+Layout:
 
 ```
 src/
-  lib/        純粋ロジック(型・フォーマッタ・状態操作・永続化・バリデーション)
-  hooks/      useTracker(状態管理+localStorage)、useNow(時刻tick)
-  components/ TrackerApp(メイン画面)、ActivityCard、各ダイアログ、Undoトースト
-  app/        Next.js App Router(layout / page / globals.css / icon.svg)
-public/
-  manifest.webmanifest, sw.js, icons/
-scripts/
-  gen-icons.mjs  PWAアイコンPNG生成(依存パッケージなし)
+  lib/        pure logic: types, store, formatting, blocks/frames, day position, i18n catalog
+  hooks/      useTracker (state + localStorage), useNow (clock tick)
+  components/ TrackerApp, ActivityCard, dialogs, WheelColumn, DayBand, UndoToast
+  app/        Next.js App Router
+public/       manifest, service worker, icons
+macos/        Swift menu bar app (SPM, no Xcode project)
 ```
 
-データ構造は仕様書の `activities` / `records` に対応。記録時刻は ISO 8601 (UTC) で
-保存し、表示時に端末タイムゾーンへ変換する。最終記録時刻は records の最新データから
-導出する。
+Records are stored as ISO 8601 UTC and rendered in the device's timezone. The store layer (`src/lib/store.ts`) is pure functions with persistence isolated in `src/lib/storage.ts`, so a future sync backend (Supabase auth + DB, multi-device) can replace it without touching the UI.
+
+## Roadmap
+
+- Multi-device sync (Supabase) — currently each device keeps its own data
+- Deadline-type items (visual countdown, TimeTimer-style)
+- iOS home screen / lock screen widgets
