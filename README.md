@@ -46,6 +46,24 @@ npm run icons      # PWAアイコンPNGの再生成 (scripts/gen-icons.mjs)
 - 通知のバックグラウンド配信(現状はタブを開いている間のみ)
 - セッション型活動(開始/終了の管理)
 
+## Mac メニューバーアプリ(Elapsed)
+
+`macos/` に、経過時間をメニューバーに常時表示するSwift製コンパニオンアプリがある
+(時間盲対応の「見に行かなくても見える」用。UIは英語)。
+
+```bash
+cd macos
+./build.sh                             # build/Elapsed.app を生成(要: Xcode CLT)
+cp -r build/Elapsed.app /Applications/ # インストール
+open /Applications/Elapsed.app
+```
+
+- メニューバーに「💻 3h41m」のように表示(超過項目を優先、30秒ごと更新)
+- クリックでポップオーバーにWebアプリ本体を表示、そこから記録できる
+- 右クリックで Refresh / Open in Browser / Quit
+- データはアプリ内WKWebViewのlocalStorage(ブラウザとは別)。Macではこのアプリに
+  一本化して使う想定。ログイン項目に追加すれば自動起動する
+
 ## 構成
 
 ```
