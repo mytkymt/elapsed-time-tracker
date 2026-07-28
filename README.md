@@ -14,7 +14,9 @@ Works in Japanese and English (toggle in the header; auto-detected on first visi
 
 ## Why
 
-Built around **ADHD time blindness**. Elapsed time shown as a number ("2h 18m") doesn't register as a felt quantity, so the app leans on visual, ambient representations instead of numbers and notifications:
+Built around **ADHD time blindness** — specifically the author's own. A clock reading like "5:18" carries no felt sense of *where in the day* that moment is. And once a task starts, there's no internal sense of how long it's been running. The result: hours drift by unnoticed ("I just started" — three hours ago).
+
+The app exists to make those two things visible at a glance — your position in the day, and the time elapsed since each activity — using ambient visual representations rather than numbers and alarms:
 
 - **Blocks** — every 30 minutes of elapsed time stacks up as a visible block. "I just started" turns out to be four blocks ago.
 - **Target frames** — set a target (e.g. 8h work day, 5h between meals) and the empty frame is drawn *in advance*; you watch it fill. Time past the target spills over in amber. No alarms, no guilt — you just see it.
