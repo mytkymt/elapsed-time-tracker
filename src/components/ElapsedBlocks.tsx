@@ -2,6 +2,7 @@
 
 import { blockView, isBlockOverThreshold } from "@/lib/blocks";
 import { formatMinutes } from "@/lib/format";
+import { useI18n } from "./LocaleProvider";
 
 interface ElapsedBlocksProps {
   elapsedMs: number;
@@ -15,6 +16,7 @@ interface ElapsedBlocksProps {
  * 数値表示の補助となる視覚表現のため、スクリーンリーダーには公開しない。
  */
 export default function ElapsedBlocks({ elapsedMs, thresholdMinutes }: ElapsedBlocksProps) {
+  const { s, locale } = useI18n();
   const view = blockView(elapsedMs, thresholdMinutes);
   if (!view.visible) return null;
 
@@ -74,13 +76,13 @@ export default function ElapsedBlocks({ elapsedMs, thresholdMinutes }: ElapsedBl
     <div aria-hidden="true" className="mt-2.5 flex flex-wrap items-center gap-y-1">
       {slots}
       {view.overflowing && (
-        <span className="ml-1 text-xs text-zinc-400 dark:text-zinc-500">+16時間ぶん以上</span>
+        <span className="ml-1 text-xs text-zinc-400 dark:text-zinc-500">{s.overflowLabel}</span>
       )}
       {!view.overflowing && (hours >= 1 || frame > 0) && (
         <span className="ml-1.5 text-xs text-zinc-400 dark:text-zinc-500">
-          {hours >= 1 && `${hours + 1}時間目`}
+          {hours >= 1 && s.hourOrdinal(hours + 1)}
           {hours >= 1 && thresholdMinutes !== null && "・"}
-          {thresholdMinutes !== null && `目安${formatMinutes(thresholdMinutes)}`}
+          {thresholdMinutes !== null && s.guide(formatMinutes(thresholdMinutes, locale))}
         </span>
       )}
     </div>

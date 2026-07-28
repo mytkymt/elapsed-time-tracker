@@ -14,10 +14,27 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "経過時間トラッカー",
+  metadataBase: new URL("https://elapsed-time-tracker-eight.vercel.app"),
+  title: "経過時間トラッカー | Elapsed Time Tracker",
   description:
-    "最後に記録した時刻から現在までの経過時間を一覧表示するアプリ。起きてから、食事してから、薬を飲んでから何時間経ったかをひと目で確認できます。",
+    "最後に記録した時刻から現在までの経過時間を一覧表示するアプリ。起きてから、食事してから、薬を飲んでから何時間経ったかをひと目で確認できます。 See at a glance how long it's been since anything.",
   manifest: "/manifest.webmanifest",
+  openGraph: {
+    title: "経過時間トラッカー | Elapsed Time Tracker",
+    description:
+      "「最後に◯◯してから何時間?」をひと目で。 See at a glance how long it's been since anything.",
+    url: "/",
+    siteName: "Elapsed Time Tracker",
+    images: [{ url: "/icons/icon-512.png", width: 512, height: 512 }],
+    locale: "ja_JP",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "経過時間トラッカー | Elapsed Time Tracker",
+    description: "「最後に◯◯してから何時間?」をひと目で。",
+    images: ["/icons/icon-512.png"],
+  },
   appleWebApp: {
     capable: true,
     title: "経過時間",

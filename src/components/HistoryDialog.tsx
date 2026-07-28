@@ -9,6 +9,7 @@ import {
   toDatetimeLocalValue,
 } from "@/lib/format";
 import { pastDateError } from "@/lib/validate";
+import { useI18n } from "./LocaleProvider";
 
 interface HistoryDialogProps {
   activity: Activity | null;
@@ -26,6 +27,7 @@ export default function HistoryDialog({
   onDeleteRecord,
   onClose,
 }: HistoryDialogProps) {
+  const { s, locale } = useI18n();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +48,7 @@ export default function HistoryDialog({
     const date = new Date(editValue);
     const validationError = pastDateError(date);
     if (validationError) {
-      setError(validationError);
+      setError(validationError === "future" ? s.errorFuture : s.errorInvalid);
       return;
     }
     onEditRecord(recordId, date);
@@ -55,7 +57,11 @@ export default function HistoryDialog({
   };
 
   const handleDelete = (record: TimeRecord) => {
-    if (window.confirm(`${formatFullDateTime(new Date(record.recordedAt))} の記録を削除しますか?`)) {
+    if (
+      window.confirm(
+        s.deleteRecordConfirm(formatFullDateTime(new Date(record.recordedAt), locale)),
+      )
+    ) {
       onDeleteRecord(record.id);
     }
   };
@@ -67,14 +73,15 @@ export default function HistoryDialog({
     <Modal
       open={activity !== null}
       onClose={close}
-      title={activity ? `${activity.icon} ${activity.name} の履歴` : ""}
+      title={activity ? `${activity.icon} ${s.historyTitle(activity.name)}` : ""}
     >
       {records.length === 0 ? (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">まだ記録がありません。</p>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">{s.historyEmpty}</p>
       ) : (
         <ol className="flex max-h-[60vh] flex-col gap-1 overflow-y-auto">
           {records.map((record, i) => {
             const date = new Date(record.recordedAt);
+            const formatted = formatFullDateTime(date, locale);
             const older = records[i + 1];
             const interval = older
               ? date.getTime() - new Date(older.recordedAt).getTime()
@@ -96,21 +103,21 @@ export default function HistoryDialog({
                       type="datetime-local"
                       value={editValue}
                       onChange={(e) => setEditValue(e.target.value)}
-                      aria-label="記録時刻を修正"
+                      aria-label={s.editRecordAria(formatted)}
                       className="min-h-10 flex-1 rounded-lg border border-zinc-300 bg-white px-2 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                     <button
                       type="submit"
                       className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-500 dark:bg-indigo-500"
                     >
-                      保存
+                      {s.save}
                     </button>
                     <button
                       type="button"
                       className={smallButtonClass}
                       onClick={() => setEditingId(null)}
                     >
-                      取消
+                      {s.cancel}
                     </button>
                   </form>
                 ) : (
@@ -120,11 +127,11 @@ export default function HistoryDialog({
                         dateTime={record.recordedAt}
                         className="block font-medium tabular-nums text-zinc-900 dark:text-zinc-100"
                       >
-                        {formatFullDateTime(date)}
+                        {formatted}
                       </time>
                       {interval !== null && (
                         <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                          前回から {formatInterval(interval)}
+                          {s.sincePrevious(formatInterval(interval, locale))}
                         </span>
                       )}
                     </div>
@@ -133,17 +140,17 @@ export default function HistoryDialog({
                         type="button"
                         className={smallButtonClass}
                         onClick={() => startEdit(record)}
-                        aria-label={`${formatFullDateTime(date)} の記録を修正`}
+                        aria-label={s.editRecordAria(formatted)}
                       >
-                        修正
+                        {s.edit}
                       </button>
                       <button
                         type="button"
                         className={`${smallButtonClass} text-red-600 dark:text-red-400`}
                         onClick={() => handleDelete(record)}
-                        aria-label={`${formatFullDateTime(date)} の記録を削除`}
+                        aria-label={s.deleteRecordAria(formatted)}
                       >
-                        削除
+                        {s.del}
                       </button>
                     </div>
                   </div>

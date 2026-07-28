@@ -1,7 +1,9 @@
-/** 過去の時刻のみ許可する。問題があればエラーメッセージを返す */
-export function pastDateError(date: Date): string | null {
-  if (Number.isNaN(date.getTime())) return "時刻を正しく入力してください";
-  if (date.getTime() > Date.now()) return "未来の時刻は指定できません";
+export type DateError = "invalid" | "future";
+
+/** 過去の時刻のみ許可する。問題があればエラー種別を返す(文言はi18n側で解決) */
+export function pastDateError(date: Date): DateError | null {
+  if (Number.isNaN(date.getTime())) return "invalid";
+  if (date.getTime() > Date.now()) return "future";
   return null;
 }
 

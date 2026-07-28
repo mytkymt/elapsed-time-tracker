@@ -7,10 +7,23 @@ import WebKit
 final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     static let appURL = URL(string: "https://elapsed-time-tracker-eight.vercel.app/")!
 
+    private static let itemCountKey = "statusItemCount"
+
     private var statusItem: NSStatusItem!
     private let popover = NSPopover()
     private let webViewController = WebViewController()
     private var timer: Timer?
+
+    /// How many activities to show in the menu bar (1–3)
+    private var itemCount: Int {
+        get {
+            let stored = UserDefaults.standard.integer(forKey: Self.itemCountKey)
+            return (1...3).contains(stored) ? stored : 1
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: Self.itemCountKey)
+        }
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Load the web view immediately (not on first popover open) so the
@@ -66,13 +79,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let menu = NSMenu()
         menu.addItem(withTitle: "Refresh", action: #selector(refreshNow), keyEquivalent: "r")
         menu.addItem(withTitle: "Open in Browser", action: #selector(openInBrowser), keyEquivalent: "o")
+
+        let countItem = NSMenuItem(title: "Items in Menu Bar", action: nil, keyEquivalent: "")
+        let countMenu = NSMenu()
+        for count in 1...3 {
+            let option = NSMenuItem(
+                title: "\(count)",
+                action: #selector(setItemCount(_:)),
+                keyEquivalent: "",
+            )
+            option.tag = count
+            option.state = count == itemCount ? .on : .off
+            option.target = self
+            countMenu.addItem(option)
+        }
+        countItem.submenu = countMenu
+        menu.addItem(countItem)
+
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Elapsed", action: #selector(quit), keyEquivalent: "q")
-        for item in menu.items { item.target = self }
+        for item in menu.items where item.action != nil { item.target = self }
         // Temporarily attach the menu so it shows at the status item, then detach
         statusItem.menu = menu
         statusItem.button?.performClick(nil)
         statusItem.menu = nil
+    }
+
+    @objc private func setItemCount(_ sender: NSMenuItem) {
+        itemCount = sender.tag
+        refreshTitle()
     }
 
     @objc private func refreshNow() {
@@ -91,7 +126,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     private func refreshTitle() {
-        webViewController.evaluateStatusTitle { [weak self] title in
+        webViewController.evaluateStatusTitle(count: itemCount) { [weak self] title in
             guard let self, let button = self.statusItem.button else { return }
             if let title, !title.isEmpty {
                 button.title = title

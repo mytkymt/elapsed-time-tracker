@@ -1,5 +1,10 @@
 import TrackerApp from "@/components/TrackerApp";
+import { LocaleProvider } from "@/components/LocaleProvider";
 
 export default function Home() {
-  return <TrackerApp />;
+  return (
+    <LocaleProvider>
+      <TrackerApp />
+    </LocaleProvider>
+  );
 }

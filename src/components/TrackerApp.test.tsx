@@ -2,8 +2,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import TrackerApp from "./TrackerApp";
+import { LocaleProvider } from "./LocaleProvider";
 import { loadState, saveState } from "@/lib/storage";
 import { addActivity, emptyState } from "@/lib/store";
+import { LOCALE_STORAGE_KEY } from "@/lib/i18n";
+
+function renderApp() {
+  return render(
+    <LocaleProvider>
+      <TrackerApp />
+    </LocaleProvider>,
+  );
+}
 
 function seedInitialized() {
   const state = {
@@ -22,12 +32,14 @@ describe("TrackerApp", () => {
   beforeEach(() => {
     cleanup();
     localStorage.clear();
+    // jsdomのnavigator.languageはen-USのため、既定の日本語UIを明示する
+    localStorage.setItem(LOCALE_STORAGE_KEY, "ja");
     vi.restoreAllMocks();
   });
 
   it("初回起動時はテンプレート選択を表示し、選択した項目で開始できる", async () => {
     const user = userEvent.setup();
-    render(<TrackerApp />);
+    renderApp();
 
     const startButton = await screen.findByRole("button", {
       name: /選んだ\d+件で始める/,
@@ -43,7 +55,7 @@ describe("TrackerApp", () => {
   it("記録ボタンで現在時刻が記録され、Undoで取り消せる", async () => {
     seedInitialized();
     const user = userEvent.setup();
-    render(<TrackerApp />);
+    renderApp();
 
     const card = await screen.findByRole("article", { name: "ご飯を食べてから" });
     expect(within(card).getByText("記録なし")).toBeInTheDocument();
@@ -61,7 +73,7 @@ describe("TrackerApp", () => {
   it("連打しても重複記録されない", async () => {
     seedInitialized();
     const user = userEvent.setup();
-    render(<TrackerApp />);
+    renderApp();
 
     const card = await screen.findByRole("article", { name: "ご飯を食べてから" });
     const button = within(card).getByRole("button", { name: "いま「食べた」を記録" });
@@ -75,7 +87,7 @@ describe("TrackerApp", () => {
   it("時刻を指定して過去の時刻を記録できる", async () => {
     seedInitialized();
     const user = userEvent.setup();
-    render(<TrackerApp />);
+    renderApp();
 
     const card = await screen.findByRole("article", { name: "ご飯を食べてから" });
     await user.click(
@@ -97,7 +109,7 @@ describe("TrackerApp", () => {
     seedInitialized();
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const user = userEvent.setup();
-    render(<TrackerApp />);
+    renderApp();
 
     const card = await screen.findByRole("article", { name: "ご飯を食べてから" });
     await user.click(
@@ -112,10 +124,25 @@ describe("TrackerApp", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("言語を英語に切り替えられ、選択が保存される", async () => {
+    seedInitialized();
+    const user = userEvent.setup();
+    renderApp();
+
+    await screen.findByRole("article", { name: "ご飯を食べてから" });
+    await user.click(screen.getByRole("button", { name: "Switch to English" }));
+
+    expect(
+      await screen.findByRole("heading", { name: /Elapsed Time Tracker/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("食べた")).toBeInTheDocument(); // 項目名はユーザーデータのまま
+    expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe("en");
+  });
+
   it("新しい項目を追加できる", async () => {
     seedInitialized();
     const user = userEvent.setup();
-    render(<TrackerApp />);
+    renderApp();
 
     await screen.findByRole("article", { name: "ご飯を食べてから" });
     await user.click(screen.getByRole("button", { name: "＋ 項目を追加" }));

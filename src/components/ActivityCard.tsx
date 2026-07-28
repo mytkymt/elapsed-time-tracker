@@ -5,6 +5,7 @@ import type { Activity, TimeRecord } from "@/lib/types";
 import { formatElapsed, formatLastRecorded, formatMinutes } from "@/lib/format";
 import { useNow } from "@/hooks/useNow";
 import ElapsedBlocks from "./ElapsedBlocks";
+import { useI18n } from "./LocaleProvider";
 
 interface ActivityCardProps {
   activity: Activity;
@@ -31,6 +32,7 @@ export default function ActivityCard({
   onDelete,
   onMove,
 }: ActivityCardProps) {
+  const { s, locale } = useI18n();
   // 秒表示は1秒ごと、それ以外は1分ごとに画面上でのみ更新する
   const now = useNow(activity.showSeconds ? 1_000 : 60_000);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -56,7 +58,9 @@ export default function ActivityCard({
   const lastDate = lastRecord ? new Date(lastRecord.recordedAt) : null;
   const elapsedMs = lastDate ? now.getTime() - lastDate.getTime() : null;
   const elapsedLabel =
-    elapsedMs !== null ? formatElapsed(elapsedMs, activity.showSeconds) : "記録なし";
+    elapsedMs !== null
+      ? formatElapsed(elapsedMs, activity.showSeconds, locale)
+      : s.noRecordBig;
   const exceeded =
     elapsedMs !== null &&
     activity.thresholdMinutes !== null &&
@@ -95,7 +99,7 @@ export default function ActivityCard({
         <div className="relative shrink-0" ref={menuRef}>
           <button
             type="button"
-            aria-label={`${activity.name} のメニュー`}
+            aria-label={s.menuAria(activity.name)}
             aria-expanded={menuOpen}
             aria-haspopup="menu"
             onClick={() => setMenuOpen((v) => !v)}
@@ -110,20 +114,20 @@ export default function ActivityCard({
           {menuOpen && (
             <div
               role="menu"
-              aria-label={`${activity.name} の操作`}
+              aria-label={s.menuOpsAria(activity.name)}
               className="absolute right-0 z-10 mt-1 w-44 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-lg dark:border-zinc-700 dark:bg-zinc-800 dark:shadow-black/50"
             >
               <button type="button" role="menuitem" className={menuItemClass} onClick={() => { setMenuOpen(false); onShowHistory(); }}>
-                履歴を見る
+                {s.menuHistory}
               </button>
               <button type="button" role="menuitem" className={menuItemClass} onClick={() => { setMenuOpen(false); onEdit(); }}>
-                編集
+                {s.menuEdit}
               </button>
               <button type="button" role="menuitem" className={menuItemClass} disabled={isFirst} onClick={() => { setMenuOpen(false); onMove("up"); }}>
-                上へ移動
+                {s.menuUp}
               </button>
               <button type="button" role="menuitem" className={menuItemClass} disabled={isLast} onClick={() => { setMenuOpen(false); onMove("down"); }}>
-                下へ移動
+                {s.menuDown}
               </button>
               <button
                 type="button"
@@ -131,7 +135,7 @@ export default function ActivityCard({
                 className={`${menuItemClass} text-red-600 dark:text-red-400`}
                 onClick={() => { setMenuOpen(false); onDelete(); }}
               >
-                削除…
+                {s.menuDelete}
               </button>
             </div>
           )}
@@ -148,17 +152,17 @@ export default function ActivityCard({
         <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-zinc-500 dark:text-zinc-400">
           {lastDate ? (
             <time dateTime={lastRecord!.recordedAt}>
-              最終記録: {formatLastRecorded(lastDate, now)}
+              {s.lastRecorded(formatLastRecorded(lastDate, now, locale))}
             </time>
           ) : (
-            <span>まだ記録がありません</span>
+            <span>{s.noRecordYet}</span>
           )}
           {exceeded && (
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
               <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
                 <path d="M6 1 11.5 10.5H.5L6 1Zm-.6 3.5v3h1.2v-3H5.4Zm0 4v1.2h1.2V8.5H5.4Z" />
               </svg>
-              {formatMinutes(activity.thresholdMinutes!)}を超過
+              {s.exceededBadge(formatMinutes(activity.thresholdMinutes!, locale))}
             </span>
           )}
         </p>
@@ -169,18 +173,18 @@ export default function ActivityCard({
           type="button"
           onClick={handleRecordNow}
           disabled={justRecorded}
-          aria-label={`いま「${activity.buttonLabel}」を記録`}
+          aria-label={s.recordNowAria(activity.buttonLabel)}
           className="min-h-12 flex-1 rounded-xl bg-indigo-600 px-4 font-semibold text-white shadow-sm transition active:scale-[0.98] hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:opacity-60 dark:bg-indigo-500 dark:hover:bg-indigo-400"
         >
-          {justRecorded ? "記録しました" : `今、${activity.buttonLabel}`}
+          {justRecorded ? s.justRecorded : s.recordNow(activity.buttonLabel)}
         </button>
         <button
           type="button"
           onClick={onPickTime}
-          aria-label={`「${activity.buttonLabel}」を時刻を指定して記録`}
+          aria-label={s.pickTimeAria(activity.buttonLabel)}
           className="min-h-12 rounded-xl border border-zinc-300 px-4 font-medium text-zinc-700 transition hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
         >
-          時刻を指定
+          {s.pickTime}
         </button>
       </div>
     </article>

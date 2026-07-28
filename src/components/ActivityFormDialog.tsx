@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import Modal from "./Modal";
+import WheelColumn from "./WheelColumn";
 import type { Activity, ActivityInput } from "@/lib/types";
+import { thresholdChips } from "@/lib/i18n";
+import { useI18n } from "./LocaleProvider";
 
 interface ActivityFormDialogProps {
   open: boolean;
@@ -14,6 +17,15 @@ interface ActivityFormDialogProps {
 
 const ICON_SUGGESTIONS = ["☀️", "💻", "🍚", "☕", "💧", "💊", "🛁", "🏃", "😴", "📚", "🚬", "⏱️"];
 
+const THRESHOLD_HOUR_OPTIONS = Array.from({ length: 25 }, (_, h) => ({
+  value: h,
+  label: String(h),
+}));
+const THRESHOLD_MINUTE_OPTIONS = [0, 15, 30, 45].map((m) => ({
+  value: m,
+  label: String(m).padStart(2, "0"),
+}));
+
 export default function ActivityFormDialog({
   open,
   editing,
@@ -21,7 +33,14 @@ export default function ActivityFormDialog({
   onClose,
 }: ActivityFormDialogProps) {
   return (
-    <Modal open={open} onClose={onClose} title={editing ? "項目を編集" : "項目を追加"}>
+    <ModalWithForm open={open} editing={editing} onSubmit={onSubmit} onClose={onClose} />
+  );
+}
+
+function ModalWithForm({ open, editing, onSubmit, onClose }: ActivityFormDialogProps) {
+  const { s } = useI18n();
+  return (
+    <Modal open={open} onClose={onClose} title={editing ? s.formEditTitle : s.formAddTitle}>
       {open && (
         // key で開くたびに再マウントし、編集対象の値でフォームを初期化する
         <ActivityFormFields
@@ -40,6 +59,7 @@ function ActivityFormFields({
   onSubmit,
   onClose,
 }: Omit<ActivityFormDialogProps, "open">) {
+  const { s, locale } = useI18n();
   const [name, setName] = useState(editing?.name ?? "");
   const [buttonLabel, setButtonLabel] = useState(editing?.buttonLabel ?? "");
   const [icon, setIcon] = useState(editing?.icon ?? "⏱️");
@@ -47,11 +67,15 @@ function ActivityFormFields({
   const [thresholdEnabled, setThresholdEnabled] = useState(
     editing?.thresholdMinutes != null,
   );
-  const [thresholdMinutes, setThresholdMinutes] = useState(
-    editing?.thresholdMinutes ?? 240,
+  const initialThreshold = editing?.thresholdMinutes ?? 240;
+  const [thresholdHours, setThresholdHours] = useState(Math.floor(initialThreshold / 60));
+  const [thresholdMins, setThresholdMins] = useState(
+    (Math.round((initialThreshold % 60) / 15) * 15) % 60,
   );
   const [notifyEnabled, setNotifyEnabled] = useState(editing?.notifyEnabled ?? false);
   const [isDayAnchor, setIsDayAnchor] = useState(editing?.isDayAnchor ?? false);
+
+  const thresholdTotal = thresholdHours * 60 + thresholdMins;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,8 +85,8 @@ function ActivityFormFields({
       buttonLabel: buttonLabel.trim() || name,
       icon,
       showSeconds,
-      thresholdMinutes: thresholdEnabled ? thresholdMinutes : null,
-      notifyEnabled: thresholdEnabled && notifyEnabled,
+      thresholdMinutes: thresholdEnabled && thresholdTotal > 0 ? thresholdTotal : null,
+      notifyEnabled: thresholdEnabled && thresholdTotal > 0 && notifyEnabled,
       isDayAnchor,
     });
     onClose();
@@ -82,37 +106,37 @@ function ActivityFormFields({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1.5">
-        <span className={labelClass}>活動名(必須)</span>
+        <span className={labelClass}>{s.formName}</span>
         <input
           type="text"
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="例: ご飯を食べてから"
+          placeholder={s.formNamePlaceholder}
           className={inputClass}
         />
       </label>
 
       <label className="flex flex-col gap-1.5">
-        <span className={labelClass}>ボタンに表示する文言</span>
+        <span className={labelClass}>{s.formButtonLabel}</span>
         <input
           type="text"
           value={buttonLabel}
           onChange={(e) => setButtonLabel(e.target.value)}
-          placeholder="例: 食べた(空欄なら活動名を使用)"
+          placeholder={s.formButtonLabelPlaceholder}
           className={inputClass}
         />
       </label>
 
       <fieldset className="flex flex-col gap-1.5">
-        <legend className={labelClass}>アイコン</legend>
+        <legend className={labelClass}>{s.formIcon}</legend>
         <div className="flex flex-wrap items-center gap-1.5">
           {ICON_SUGGESTIONS.map((emoji) => (
             <button
               key={emoji}
               type="button"
               onClick={() => setIcon(emoji)}
-              aria-label={`アイコン ${emoji} を選択`}
+              aria-label={s.formIconPick(emoji)}
               aria-pressed={icon === emoji}
               className={`grid size-10 place-items-center rounded-xl border text-xl transition focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                 icon === emoji
@@ -127,7 +151,7 @@ function ActivityFormFields({
             type="text"
             value={icon}
             onChange={(e) => setIcon(e.target.value)}
-            aria-label="アイコン(絵文字を入力)"
+            aria-label={s.formIconInputAria}
             className={`${inputClass} w-16 min-h-10 text-center text-xl`}
           />
         </div>
@@ -140,7 +164,7 @@ function ActivityFormFields({
           onChange={(e) => setShowSeconds(e.target.checked)}
           className="size-5 accent-indigo-600"
         />
-        <span className={labelClass}>秒単位で表示する</span>
+        <span className={labelClass}>{s.formSeconds}</span>
       </label>
 
       <label className="flex items-start gap-3">
@@ -151,58 +175,59 @@ function ActivityFormFields({
           className="mt-0.5 size-5 accent-indigo-600"
         />
         <span className={labelClass}>
-          「きょうの現在地」の起点にする
+          {s.formDayAnchor}
           <span className="block text-xs font-normal text-zinc-500 dark:text-zinc-400">
-            起床など、1日の始まりになる項目に設定します(1つだけ)
+            {s.formDayAnchorDesc}
           </span>
         </span>
       </label>
 
       <div className="flex flex-col gap-2 rounded-xl border border-zinc-200 p-3 dark:border-zinc-700">
-        <label className="flex items-center gap-3">
+        <label className="flex items-start gap-3">
           <input
             type="checkbox"
             checked={thresholdEnabled}
             onChange={(e) => setThresholdEnabled(e.target.checked)}
-            className="size-5 accent-indigo-600"
+            className="mt-0.5 size-5 accent-indigo-600"
           />
           <span className={labelClass}>
-            経過時間の目安を設定する
+            {s.formThreshold}
             <span className="block text-xs font-normal text-zinc-500 dark:text-zinc-400">
-              目安ぶんの枠が先に表示され、経過とともに埋まります
+              {s.formThresholdDesc}
             </span>
           </span>
         </label>
         {thresholdEnabled && (
           <>
-            <label className="flex items-center gap-2">
-              <input
-                type="number"
-                min={1}
-                max={10080}
-                value={thresholdMinutes}
-                onChange={(e) => setThresholdMinutes(Number(e.target.value))}
-                aria-label="目安の分数"
-                className={`${inputClass} w-28`}
+            <div className="flex items-center justify-center gap-2">
+              <WheelColumn
+                options={THRESHOLD_HOUR_OPTIONS}
+                value={thresholdHours}
+                onChange={setThresholdHours}
+                ariaLabel={s.hourWheelLabel}
+                unit={s.hourWheelLabel}
               />
-              <span className="text-sm text-zinc-600 dark:text-zinc-300">
-                分を超えたら強調表示
-              </span>
-            </label>
-            <div className="flex flex-wrap gap-1.5">
-              {[
-                { label: "90分", value: 90 },
-                { label: "2時間", value: 120 },
-                { label: "4時間", value: 240 },
-                { label: "8時間", value: 480 },
-              ].map((preset) => (
+              <span className="pb-5 text-2xl font-semibold text-zinc-400 dark:text-zinc-500">:</span>
+              <WheelColumn
+                options={THRESHOLD_MINUTE_OPTIONS}
+                value={thresholdMins}
+                onChange={setThresholdMins}
+                ariaLabel={s.minuteWheelLabel}
+                unit={s.minuteWheelLabel}
+              />
+            </div>
+            <div className="flex flex-wrap justify-center gap-1.5">
+              {thresholdChips(locale).map((chip) => (
                 <button
-                  key={preset.value}
+                  key={chip.value}
                   type="button"
-                  onClick={() => setThresholdMinutes(preset.value)}
+                  onClick={() => {
+                    setThresholdHours(Math.floor(chip.value / 60));
+                    setThresholdMins(chip.value % 60);
+                  }}
                   className="rounded-full border border-zinc-300 px-3 py-1 text-sm text-zinc-700 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
                 >
-                  {preset.label}
+                  {chip.label}
                 </button>
               ))}
             </div>
@@ -213,9 +238,7 @@ function ActivityFormFields({
                 onChange={(e) => requestNotify(e.target.checked)}
                 className="size-5 accent-indigo-600"
               />
-              <span className={labelClass}>
-                超過時にブラウザ通知(タブを開いている間のみ)
-              </span>
+              <span className={labelClass}>{s.formNotify}</span>
             </label>
           </>
         )}
@@ -225,7 +248,7 @@ function ActivityFormFields({
         type="submit"
         className="min-h-12 rounded-xl bg-indigo-600 px-4 font-semibold text-white transition hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400"
       >
-        {editing ? "保存" : "追加"}
+        {editing ? s.formSubmitSave : s.formSubmitAdd}
       </button>
     </form>
   );

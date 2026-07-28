@@ -2,6 +2,7 @@
 
 import { dayPosition } from "@/lib/day";
 import { formatElapsed, toTimeValue } from "@/lib/format";
+import { useI18n } from "./LocaleProvider";
 
 interface DayBandProps {
   /** 起点(起床など)の記録時刻 */
@@ -11,21 +12,22 @@ interface DayBandProps {
 
 /** 起床からの経過を「1日の中の現在地」として帯で示す */
 export default function DayBand({ anchorAt, now }: DayBandProps) {
+  const { s, locale } = useI18n();
   const elapsedMs = now.getTime() - anchorAt.getTime();
   const pos = dayPosition(elapsedMs);
   const percent = Math.round(pos.fraction * 100);
 
   return (
     <section
-      aria-label="きょうの現在地"
+      aria-label={s.daybandTitle}
       className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-5 dark:border-zinc-800 dark:bg-zinc-900"
     >
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-medium text-zinc-600 dark:text-zinc-300">
-          きょうの現在地
+          {s.daybandTitle}
         </h2>
         <span className="text-xs text-zinc-400 dark:text-zinc-500">
-          起床 {toTimeValue(anchorAt)} ・ {formatElapsed(elapsedMs)}
+          {s.daybandWake(toTimeValue(anchorAt))} ・ {formatElapsed(elapsedMs, false, locale)}
         </span>
       </div>
 
@@ -46,13 +48,12 @@ export default function DayBand({ anchorAt, now }: DayBandProps) {
         aria-hidden="true"
         className="mt-1.5 flex justify-between text-[11px] text-zinc-400 dark:text-zinc-500"
       >
-        <span>朝</span>
-        <span>昼</span>
-        <span>夕方</span>
-        <span>夜</span>
+        {s.daybandPhases.map((phase) => (
+          <span key={phase}>{phase}</span>
+        ))}
       </div>
 
-      <p className="mt-2.5 text-sm text-zinc-800 dark:text-zinc-200">{pos.label}</p>
+      <p className="mt-2.5 text-sm text-zinc-800 dark:text-zinc-200">{s.dayLabel(pos)}</p>
     </section>
   );
 }
