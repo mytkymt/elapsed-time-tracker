@@ -59,6 +59,7 @@ export interface Strings {
   deleteRecordAria: (formatted: string) => string;
 
   timePickerTitle: (buttonLabel: string) => string;
+  logNowOption: string;
   minutesAgo: (minutes: number) => string;
   oneHourAgo: string;
   enterTodayTime: string;
@@ -163,7 +164,8 @@ export const STRINGS: Record<Locale, Strings> = {
     editRecordAria: (formatted) => `${formatted} の記録を修正`,
     deleteRecordAria: (formatted) => `${formatted} の記録を削除`,
 
-    timePickerTitle: (label) => `「${label}」の時刻を指定`,
+    timePickerTitle: (label) => `「${label}」を記録`,
+    logNowOption: "今すぐ",
     minutesAgo: (minutes) => `${minutes}分前`,
     oneHourAgo: "1時間前",
     enterTodayTime: "今日の時刻を入力…",
@@ -267,7 +269,8 @@ export const STRINGS: Record<Locale, Strings> = {
     editRecordAria: (formatted) => `Edit the record from ${formatted}`,
     deleteRecordAria: (formatted) => `Delete the record from ${formatted}`,
 
-    timePickerTitle: (label) => `Pick a time for “${label}”`,
+    timePickerTitle: (label) => `Log “${label}”`,
+    logNowOption: "Now",
     minutesAgo: (minutes) => `${minutes} min ago`,
     oneHourAgo: "1 hour ago",
     enterTodayTime: "Enter today’s time…",

@@ -60,7 +60,10 @@ describe("TrackerApp", () => {
     const card = await screen.findByRole("article", { name: "ご飯を食べてから" });
     expect(within(card).getByText("記録なし")).toBeInTheDocument();
 
-    await user.click(within(card).getByRole("button", { name: "いま「食べた」を記録" }));
+    await user.click(
+      within(card).getByRole("button", { name: "「食べた」を時刻を指定して記録" }),
+    );
+    await user.click(await screen.findByRole("button", { name: "いま「食べた」を記録" }));
 
     expect(loadState().records).toHaveLength(1);
     expect(await screen.findByText("「食べた」を記録しました")).toBeInTheDocument();
@@ -76,7 +79,10 @@ describe("TrackerApp", () => {
     renderApp();
 
     const card = await screen.findByRole("article", { name: "ご飯を食べてから" });
-    const button = within(card).getByRole("button", { name: "いま「食べた」を記録" });
+    await user.click(
+      within(card).getByRole("button", { name: "「食べた」を時刻を指定して記録" }),
+    );
+    const button = await screen.findByRole("button", { name: "いま「食べた」を記録" });
     await user.click(button);
     await user.click(button).catch(() => {});
     await user.click(button).catch(() => {});
@@ -135,7 +141,9 @@ describe("TrackerApp", () => {
     expect(
       await screen.findByRole("heading", { name: /Elapsed Time Tracker/ }),
     ).toBeInTheDocument();
-    expect(screen.getByText("食べた")).toBeInTheDocument(); // 項目名はユーザーデータのまま
+    // 項目名はユーザーデータのまま、UI文字列だけ英語になる
+    expect(screen.getByText("ご飯を食べてから")).toBeInTheDocument();
+    expect(screen.getByText("Pick a time")).toBeInTheDocument();
     expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe("en");
   });
 

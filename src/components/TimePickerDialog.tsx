@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Modal from "./Modal";
 import WheelColumn from "./WheelColumn";
 import type { Activity } from "@/lib/types";
@@ -35,6 +35,12 @@ export default function TimePickerDialog({
   const [minute, setMinute] = useState(() => new Date().getMinutes());
   const [dateValue, setDateValue] = useState(() => toDateValue(new Date()));
   const [error, setError] = useState<string | null>(null);
+  // 連打による重複記録を防ぐ(ダイアログを開くたびにリセット)
+  const pickedRef = useRef(false);
+  const activityId = activity?.id;
+  useEffect(() => {
+    if (activityId) pickedRef.current = false;
+  }, [activityId]);
 
   const openMode = (next: "time" | "datetime") => {
     const now = new Date();
@@ -52,11 +58,13 @@ export default function TimePickerDialog({
   };
 
   const submit = (date: Date) => {
+    if (pickedRef.current) return;
     const validationError = pastDateError(date);
     if (validationError) {
       setError(validationError === "future" ? s.errorFuture : s.errorInvalid);
       return;
     }
+    pickedRef.current = true;
     setError(null);
     onPick(date);
     close();
@@ -107,6 +115,14 @@ export default function TimePickerDialog({
     >
       {mode === "presets" && (
         <div className="grid grid-cols-1 gap-2">
+          <button
+            type="button"
+            className={primaryClass}
+            aria-label={activity ? s.recordNowAria(activity.buttonLabel) : s.logNowOption}
+            onClick={() => submit(new Date())}
+          >
+            {s.logNowOption}
+          </button>
           <button type="button" className={presetClass} onClick={() => submit(minutesAgo(15))}>
             {s.minutesAgo(15)}
           </button>

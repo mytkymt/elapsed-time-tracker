@@ -240,7 +240,6 @@ export default function TrackerApp() {
                 lastRecord={lastRecordFor(state, activity.id)}
                 isFirst={i === 0}
                 isLast={i === activities.length - 1}
-                onRecordNow={() => handleRecord(activity, new Date())}
                 onPickTime={() => setTimePickerId(activity.id)}
                 onShowHistory={() => setHistoryId(activity.id)}
                 onEdit={() => {

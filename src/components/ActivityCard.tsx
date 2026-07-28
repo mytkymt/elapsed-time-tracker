@@ -12,7 +12,6 @@ interface ActivityCardProps {
   lastRecord: TimeRecord | undefined;
   isFirst: boolean;
   isLast: boolean;
-  onRecordNow: () => void;
   onPickTime: () => void;
   onShowHistory: () => void;
   onEdit: () => void;
@@ -25,7 +24,6 @@ export default function ActivityCard({
   lastRecord,
   isFirst,
   isLast,
-  onRecordNow,
   onPickTime,
   onShowHistory,
   onEdit,
@@ -36,7 +34,6 @@ export default function ActivityCard({
   // 秒表示は1秒ごと、それ以外は1分ごとに画面上でのみ更新する
   const now = useNow(activity.showSeconds ? 1_000 : 60_000);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [justRecorded, setJustRecorded] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -65,14 +62,6 @@ export default function ActivityCard({
     elapsedMs !== null &&
     activity.thresholdMinutes !== null &&
     elapsedMs >= activity.thresholdMinutes * 60_000;
-
-  // 連打による重複記録を防ぐ
-  const handleRecordNow = () => {
-    if (justRecorded) return;
-    setJustRecorded(true);
-    onRecordNow();
-    setTimeout(() => setJustRecorded(false), 1_500);
-  };
 
   const menuItemClass =
     "block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-zinc-100 focus-visible:bg-zinc-100 focus-visible:outline-none disabled:opacity-40 disabled:hover:bg-transparent dark:hover:bg-zinc-800 dark:focus-visible:bg-zinc-800";
@@ -143,9 +132,19 @@ export default function ActivityCard({
       </div>
 
       <div className="mt-2">
-        <p className="text-4xl font-bold tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">
-          {elapsedLabel}
-        </p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 text-4xl font-bold tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">
+            {elapsedLabel}
+          </p>
+          <button
+            type="button"
+            onClick={onPickTime}
+            aria-label={s.pickTimeAria(activity.buttonLabel)}
+            className="min-h-10 shrink-0 rounded-xl bg-indigo-600 px-3.5 text-sm font-semibold text-white shadow-sm transition active:scale-[0.98] hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400"
+          >
+            {s.pickTime}
+          </button>
+        </div>
         {elapsedMs !== null && (
           <ElapsedBlocks elapsedMs={elapsedMs} thresholdMinutes={activity.thresholdMinutes} />
         )}
@@ -168,25 +167,6 @@ export default function ActivityCard({
         </p>
       </div>
 
-      <div className="mt-4 flex gap-2">
-        <button
-          type="button"
-          onClick={handleRecordNow}
-          disabled={justRecorded}
-          aria-label={s.recordNowAria(activity.buttonLabel)}
-          className="min-h-12 flex-1 rounded-xl bg-indigo-600 px-4 font-semibold text-white shadow-sm transition active:scale-[0.98] hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:opacity-60 dark:bg-indigo-500 dark:hover:bg-indigo-400"
-        >
-          {justRecorded ? s.justRecorded : s.recordNow(activity.buttonLabel)}
-        </button>
-        <button
-          type="button"
-          onClick={onPickTime}
-          aria-label={s.pickTimeAria(activity.buttonLabel)}
-          className="min-h-12 rounded-xl border border-zinc-300 px-4 font-medium text-zinc-700 transition hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-        >
-          {s.pickTime}
-        </button>
-      </div>
     </article>
   );
 }

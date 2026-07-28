@@ -24,7 +24,7 @@ Built around **ADHD time blindness**. Elapsed time shown as a number ("2h 18m") 
 
 ## Features
 
-- One-tap logging, with a scroll-wheel picker for logging past times (15/30/60 min ago, today at…, any date)
+- Quick logging from one dialog — now, 15/30/60 min ago, today at…, or any date (scroll-wheel picker)
 - Per-item history with edit and delete, 10-second undo, double-tap guard
 - Custom items: name, button label, emoji icon, sort order, seconds display, target duration
 - PWA — add to your phone's home screen, works offline
@@ -81,3 +81,7 @@ Records are stored as ISO 8601 UTC and rendered in the device's timezone. The st
 - Multi-device sync (Supabase) — currently each device keeps its own data
 - Deadline-type items (visual countdown, TimeTimer-style)
 - iOS home screen / lock screen widgets
+
+## License
+
+[MIT](LICENSE)
