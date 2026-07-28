@@ -110,7 +110,7 @@ export const STRINGS: Record<Locale, Strings> = {
     shareCopied: "リンクをコピーしました",
     languageToggleAria: "Switch to English",
 
-    recordNow: (label) => `今、${label}`,
+    recordNow: (label) => label,
     recordNowAria: (label) => `いま「${label}」を記録`,
     justRecorded: "記録しました",
     pickTime: "時刻を指定",
